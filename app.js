@@ -11,7 +11,7 @@ const range = (k, v) => { try { if (v === undefined) return JSON.parse(localStor
 const moi = range('id') || [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('');
 range('id', moi);
 let U = { vue: 'accueil', nom: range('nom') || '', code: propre(location.hash.slice(1)), err: '' };
-let R = null, fin = range('fin') || { tn: 0, t: 0 }, verrou = 0, copie = '';
+let R = null, fin = range('fin') || { tn: 0, t: 0 }, verrou = 0, bloque = false, copie = '';
 
 const S = () => R?.etat;
 const suisLa = () => { const j = S()?.p[moi]; return !!j && !j.x; };
@@ -24,6 +24,7 @@ const memoriser = () => { if (R?.etat.g) range('partie', { code: U.code, t: Date
 const lien = () => location.origin + location.pathname + '#' + U.code;
 
 /* ---------- Son, vibration, écran allumé ---------- */
+const PAUSE = 1500;
 let audio = null, veille = null;
 const son = (f, d = .09, type = 'sine', v = .22, dec = 0) => { if (!audio) return; try { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + dec; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); } catch {} };
 const reveillerSon = () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} };
@@ -109,18 +110,23 @@ const V = {
     const g = s.g, t = g.tr, n = t.f.length;
     if (t.id === moi) {
       const c = TOUT[g.pile[0]], long = Math.max(...c.split(/[\s-]/).map(x => x.length)) > 9 || c.length > 20, faute = g.m === 0 && !g.o.p1;
-      return `<main class="scene jeu f${g.eq}"><div class="haut"><div>${P.MANCHES[g.m].nom}<br>${n} trouvée${s2(n)}</div><div class="chrono" aria-live="off"></div></div><div class="carte"><p class="mot ${long ? 'long' : ''}">${esc(c)}</p></div>
+      return `<main class="scene jeu f${g.eq}"><div class="haut"><div>${P.MANCHES[g.m].nom}<br>${n} trouvée${s2(n)}</div><div class="chrono" aria-live="off"></div></div><div class="carte"><div class="pile"><p class="mot ${long ? 'long' : ''}">${esc(c)}</p>${t.pa.includes(g.pile[0]) ? '<p><b>Déjà passée</b></p>' : ''}</div></div>
       <div class="actions"><button data-a="passer" ${P.peutPasser(s) ? '' : 'disabled'}>${P.peutPasser(s) ? (faute ? 'Faute' : 'Passer') : 'Dernière carte'}</button><button class="go" data-a="trouver">Trouvée</button></div>
       <div class="bas"><button class="nu" data-a="annuler" ${t.h ? '' : 'disabled'}>Annuler le dernier geste</button><span>${g.pile.length} restante${s2(g.pile.length)}</span></div></main>`;
     }
     const avec = s.p[moi].e === g.eq;
     return `<main class="scene jeu f${g.eq}"><div class="haut"><div>${P.MANCHES[g.m].nom}<br>${n} trouvée${s2(n)}</div><div class="chrono"></div></div><div class="carte"><div class="pile"><p class="mot long">${avec ? 'Devine !' : 'Écoute bien'}</p><p><b>${esc(nomDe(t.id))}</b> fait deviner aux ${P.EQUIPES[g.eq]}</p></div></div><ul class="trouves">${t.f.map(c => `<li>${esc(TOUT[c])}</li>`).reverse().join('')}</ul><div id="secours"></div></main>`;
   },
+  // Les mots non trouvés retournent dans la pioche : personne ne les voit ici, sauf l'orateur quand il corrige.
   bilan(s) {
-    const g = s.g, t = g.tr, a = t.id === moi, n = t.b.filter(x => x[1]).length;
-    return `<main class="page">${score(g)}<div><h1>${n} point${s2(n)} pour les ${P.EQUIPES[g.eq]}</h1><p class="gris">${a ? 'Touche une carte pour corriger une erreur, puis valide.' : `${esc(nomDe(t.id))} vérifie les cartes.`}</p></div>
-    <ul class="liste">${t.b.map(([c, ok]) => { const x = `<span>${esc(TOUT[c])}</span><span>${ok ? 'Trouvée' : 'Pas trouvée'}</span>`; return `<li>${a ? `<button class="${ok ? 'oui' : ''}" data-a="corriger" data-v="${c}" aria-pressed="${!!ok}">${x}</button>` : `<div class="${ok ? 'oui' : ''}">${x}</div>`}</li>`; }).join('')}</ul>
-    ${a ? '<button class="go" data-a="valider">Valider et passer la main</button>' : enLigne(t.id) ? '' : `<button data-a="valider">${esc(nomDe(t.id))} a perdu la connexion : valider à sa place</button>`}${menu()}</main>`;
+    const g = s.g, t = g.tr, a = t.id === moi, ok = t.b.filter(x => x[1]), n = ok.length, rate = t.b.length - n, edite = a && U.corrige === g.tn;
+    bloque = a && Date.now() < verrou;
+    const ligne = (c, etat) => `<span>${esc(TOUT[c])}</span><span>${etat}</span>`;
+    return `<main class="page">${score(g)}<div><h1>${n} point${s2(n)} pour les ${P.EQUIPES[g.eq]}</h1><p class="gris">${edite ? 'Touche une carte pour changer son résultat. Cache ton écran : les mots non trouvés sont affichés.' : a ? 'Vérifie les cartes trouvées, puis passe la main.' : `${esc(nomDe(t.id))} vérifie les cartes.`}</p></div>
+    <ul class="liste">${edite ? t.b.map(([c, x]) => `<li><button class="${x ? 'oui' : ''}" data-a="corriger" data-v="${c}" aria-pressed="${!!x}">${ligne(c, x ? 'Trouvée' : t.pa.includes(c) ? 'Passée' : 'Pas trouvée')}</button></li>`).join('')
+      : ok.map(([c]) => `<li><div class="oui">${ligne(c, t.f.includes(c) ? 'Trouvée' : 'Corrigée')}</div></li>`).join('')}</ul>
+    ${rate && !edite ? `<p>${rate} carte${s2(rate)} non trouvée${s2(rate)} retourne${rate > 1 ? 'nt' : ''} dans la pioche.</p>` : ''}
+    ${a ? `<div class="pile"><button class="go" data-a="valider" ${bloque ? 'disabled' : ''}>${bloque ? 'Tour terminé' : 'Valider et passer la main'}</button><button data-a="editer" ${bloque ? 'disabled' : ''}>${edite ? 'Fini de corriger' : 'Corriger une erreur'}</button></div>` : enLigne(t.id) ? '' : `<button data-a="valider">${esc(nomDe(t.id))} a perdu la connexion : valider à sa place</button>`}${menu()}</main>`;
   },
   fin(s) {
     const g = s.g, [a, b] = [P.total(g, 0), P.total(g, 1)], w = a === b ? -1 : a > b ? 0 : 1, top = Object.entries(g.st).filter(([id]) => s.p[id]).sort((x, y) => y[1] - x[1]);
@@ -151,13 +157,14 @@ const dessiner = () => {
 let seconde = -1;
 const tic = () => {
   const s = S(), g = s?.g;
+  if (bloque && Date.now() >= verrou) { bloque = false; return dessiner(); }
   if (U.vue !== 'partie' || g?.ph !== 'tour' || !suisLa()) return;
   if (fin.tn !== g.tn) { fin = { tn: g.tn, t: Date.now() + g.o.s * 1000 }; range('fin', fin); }
   const r = reste(), n = Math.ceil(r / 1000), c = app.querySelector('.chrono');
   if (c) { if (c.textContent !== String(n)) c.textContent = n; app.querySelector('.carte')?.style.setProperty('--reste', r / (g.o.s * 1000)); }
   if (g.tr.id === moi) {
     if (n !== seconde && n <= 5 && n > 0) son(880, .06, 'square', .08);
-    if (r <= 0) { son(196, .7, 'sawtooth', .28); navigator.vibrate?.([200, 80, 300]); verrou = Date.now() + 700; ecrire(P.terminer(s, moi)); }
+    if (r <= 0) { son(196, .7, 'sawtooth', .28); navigator.vibrate?.([200, 80, 300]); verrou = Date.now() + PAUSE; ecrire(P.terminer(s, moi)); }
   } else if (Date.now() - fin.t > 5000) {
     const x = document.getElementById('secours');
     if (x && !x.firstChild) x.innerHTML = `<button style="width:100%" data-a="secours">Le téléphone de ${esc(nomDe(g.tr.id))} ne répond plus : terminer le tour</button>`;
@@ -175,6 +182,8 @@ const fenetre = (titre, boutons) => new Promise(ok => {
   d.onclose = () => { d.remove(); ok(d.returnValue); }; d.onclick = e => { if (e.target === d) d.close(''); };
   document.body.append(d); d.showModal();
 });
+// À la fin du chrono, on tape souvent encore : le récap reste bloqué tant que les appuis continuent.
+addEventListener('pointerdown', () => { if (bloque) verrou = Math.max(verrou, Date.now() + 700); }, true);
 const jouer = f => { const n = Date.now(); if (n < verrou || S().g.ph !== 'tour' || S().g.tr.id !== moi || reste() <= 0) return; verrou = n + 220; f(); };
 
 const A = {
@@ -202,10 +211,11 @@ const A = {
   pret() { if (S().g.ph === 'manche') ecrire(P.pret(S(), moi)); },
   absent(o) { if (S().g.ph === 'pret' && P.orateur(S()) === o) ecrire(P.absent(S(), moi)); },
   commencer() { if (S().g.ph !== 'pret' || P.orateur(S()) !== moi) return; reveillerSon(); allumer(); const s = P.commencer(S(), moi); fin = { tn: s.g.tn, t: Date.now() + s.g.o.s * 1000 }; range('fin', fin); verrou = Date.now() + 350; son(660, .1); ecrire(s); },
-  trouver: () => jouer(() => { son(880, .08); son(1320, .12, 'sine', .2, .07); navigator.vibrate?.(25); ecrire(P.trouver(S(), moi)); if (S().g.ph === 'bilan') verrou = Date.now() + 700; }),
+  trouver: () => jouer(() => { son(880, .08); son(1320, .12, 'sine', .2, .07); navigator.vibrate?.(25); const s = P.trouver(S(), moi); if (s.g.ph === 'bilan') verrou = Date.now() + PAUSE; ecrire(s); }),
   passer: () => jouer(() => { son(300, .1, 'triangle'); ecrire(P.passer(S(), moi)); }),
   annuler: () => jouer(() => ecrire(P.annuler(S(), moi))),
   secours() { if (S().g.ph === 'tour') ecrire(P.terminer(S(), moi)); },
+  editer() { U.corrige = U.corrige === S().g.tn ? 0 : S().g.tn; dessiner(); },
   corriger(c) { if (Date.now() > verrou && S().g.ph === 'bilan') ecrire(P.corriger(S(), moi, +c)); },
   valider() { if (Date.now() > verrou && S().g.ph === 'bilan') ecrire(P.valider(S(), moi)); },
   async menu() {
