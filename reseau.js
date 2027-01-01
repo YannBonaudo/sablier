@@ -1,5 +1,5 @@
 // Transport entre téléphones : messages chiffrés avec le code de partie, envoyés sur tous les relais.
-// Sert aux deux jeux : `sel` sépare leurs parties, `valide` contrôle les données reçues.
+// Sert à tous les jeux : `sel` sépare leurs parties, `valide` contrôle les données reçues.
 import { empreinte, fusion, pareil, valide as valideSablier, vide } from './partie.js';
 
 const te = new TextEncoder(), td = new TextDecoder();

@@ -1,0 +1,48 @@
+/* Complète ../style.css */
+.affiche{background:linear-gradient(100deg,#ffd12e 50%,#ff9f2e 50.1%)}
+.affiche svg{height:90%;margin:0;align-self:center}
+.alerte{color:var(--e0);font-weight:700}
+.gens{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gens li,.gens li button{width:100%;min-height:48px;border-radius:12px;border:0;background:#f1eff5;padding:8px 14px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;overflow-wrap:anywhere;line-height:1.2}
+.gens li:has(button){padding:0}
+.gens .moi,.gens .moi button{background:var(--sable);font-weight:700}
+.gens small{font-size:13px;font-weight:500;color:var(--gris)}
+.plat{gap:18px}
+.bord{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}
+.oeufs{display:flex;gap:3px}
+.oeufs svg{width:25px;height:27px;display:block}
+.sit{font-size:clamp(27px,7.6vw,40px);line-height:1.12}
+.echelle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.echelle li{border-radius:14px;padding:10px 14px;color:#fff;font-weight:500;line-height:1.25;display:grid;gap:2px;align-content:start}
+.echelle b{font-size:30px;font-weight:900;line-height:1}
+.echelle li:last-child{text-align:right}
+.mien{display:grid;grid-template-columns:118px 1fr;gap:16px;align-items:center}
+.mien button{border:0;padding:0;background:none;min-height:0;border-radius:50%}
+.mien svg{width:100%;height:auto;display:block}
+.mien text{font:900 31px Rubik,sans-serif;text-anchor:middle;fill:var(--encre)}
+.petit{grid-template-columns:62px 1fr;gap:12px}
+.note{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.note button{min-height:54px}
+.rang{display:grid;gap:8px}
+.rang li{display:flex;gap:6px}
+.r{width:100%;min-height:56px;border:2px solid var(--trait);border-radius:14px;background:#fff;padding:7px 12px;display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;text-align:left;font-weight:700;line-height:1.2}
+.r>span{overflow-wrap:anywhere}
+.r small{display:block;font-weight:500;font-size:15px;color:var(--gris)}
+.r>b{font-size:20px;font-weight:900;text-align:center}
+.r.libre{border-color:var(--encre);grid-template-columns:1fr}
+.r.moi{background:#fff6cf}
+.r.vu{background:var(--sable);border-color:var(--sable)}
+.r.vu>b,.r.rate>b{font-size:30px}
+.r.rate{background:var(--e0);border-color:var(--e0);color:#fff}
+.r.rate small{color:#fff}
+.r svg{width:38px;height:41px;display:block}
+.r sup{font-size:12px;line-height:0;vertical-align:.5em}
+.haut1{width:56px;flex:none;padding:0;font-size:22px}
+.verdict{background:var(--encre);color:#fff;border-radius:16px;padding:16px;display:grid;gap:4px}
+.verdict p{font-size:17px}
+.gagne{background:var(--sable);border-radius:20px;padding:22px 18px;display:grid;gap:10px}
+.perdu{background:var(--encre);color:#fff}
+.gagne .oeufs svg{width:34px;height:37px}.gagne .oeufs{flex-wrap:wrap;gap:6px}
+.manches li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:2px solid var(--trait)}
+.manches b{flex:none;font-weight:700}
+@media(max-width:340px){.gens{grid-template-columns:1fr}.mien{grid-template-columns:92px 1fr}}
