@@ -4,6 +4,10 @@ Jeu de devinettes en trois manches pour deux équipes, à la manière des jeux d
 
 1. **Parler librement**, 2. **Un seul mot**, 3. **Mimer** : les mêmes cartes servent aux trois manches.
 
+## Agents secrets
+
+Le dossier `agents/` contient un deuxième jeu, à l'adresse `/agents/` du site : deux équipes, 25 mots, un assassin. Un maître-espion par équipe donne des indices d'un seul mot, les autres révèlent les cartes. Il réutilise les équipes (`partie.js`), le réseau (`reseau.js`) et le style du Sablier. Ses règles sont dans `agents/jeu.js`, ses mots dans `agents/mots.js`.
+
 ## Mettre en ligne
 
 Le site est entièrement statique. Dans le dépôt : **Settings**, **Pages**, source **Deploy from a branch**, branche **main**, dossier **/ (root)**, puis **Save**.

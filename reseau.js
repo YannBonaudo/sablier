@@ -1,13 +1,14 @@
 // Transport entre téléphones : messages chiffrés avec le code de partie, envoyés sur tous les relais.
-import { empreinte, fusion, pareil, valide, vide } from './partie.js';
+// Sert aux deux jeux : `sel` sépare leurs parties, `valide` contrôle les données reçues.
+import { empreinte, fusion, pareil, valide as valideSablier, vide } from './partie.js';
 
 const te = new TextEncoder(), td = new TextDecoder();
 const hasard = n => crypto.getRandomValues(new Uint8Array(n));
 const hex = a => [...a].map(x => x.toString(16).padStart(2, '0')).join('');
 
-export async function ouvrir(code, moi, { etat = vide(), change, statut, reste }) {
+export async function ouvrir(code, moi, { etat = vide(), change, statut, reste = () => 0, sel = 'sablier-1', valide = valideSablier }) {
   const base = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']);
-  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('sablier-1'), iterations: 150000 }, base, 384));
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode(sel), iterations: 150000 }, base, 384));
   const cle = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
   const sujet = 'sablier/' + hex(bits.slice(32)), page = hex(hasard(4)), vus = {};
   let s = etat, file = Promise.resolve(), prevu = 0, ferme = false, recuDe = false;

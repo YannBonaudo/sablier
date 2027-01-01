@@ -26,7 +26,7 @@ const canon = s => JSON.stringify([Object.keys(s.p).sort().map(id => [id, s.p[id
 export const pareil = (a, b) => canon(a) === canon(b);
 export const empreinte = s => { let h = 2166136261; for (const c of canon(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 // Tout ce qui vient du réseau et peut finir à l'écran, prénoms exceptés, se limite à des nombres et des mots simples.
-const sain = x => x === null || typeof x === 'number' || (typeof x === 'string' ? /^\w{0,900}$/.test(x) : typeof x === 'object' && Object.entries(x).every(([k, v]) => /^\w{1,20}$/.test(k) && sain(v)));
+export const sain = x => x === null || typeof x === 'number' || (typeof x === 'string' ? /^\w{0,900}$/.test(x) : typeof x === 'object' && Object.entries(x).every(([k, v]) => /^\w{1,20}$/.test(k) && sain(v)));
 export const valide = s => !!s && typeof s === 'object' && !!s.p && typeof s.p === 'object' &&
   Object.entries(s.p).every(([id, j]) => /^\w{1,20}$/.test(id) && j && typeof j.n === 'string' && j.n.length <= 16 && (j.e === 0 || j.e === 1) && Number.isFinite(j.v)) &&
   (s.g === null || (Number.isFinite(s.g?.rev) && ['salon', 'manche', 'pret', 'tour', 'bilan', 'fin'].includes(s.g.ph) && sain(s.g)));
@@ -34,7 +34,7 @@ export const valide = s => !!s && typeof s === 'object' && !!s.p && typeof s.p =
 /* ---------- Joueurs ---------- */
 export const presents = s => Object.entries(s.p).filter(([, j]) => !j.x).map(([id, j]) => ({ id, ...j })).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
 export const equipe = (s, e) => presents(s).filter(j => j.e === e);
-const joueur = (s, id, d) => ({ ...s, p: { ...s.p, [id]: { ...s.p[id], ...d, v: (s.p[id]?.v || 0) + 1 } } });
+export const joueur = (s, id, d) => ({ ...s, p: { ...s.p, [id]: { ...s.p[id], ...d, v: (s.p[id]?.v || 0) + 1 } } });
 // Équipe au hasard, en gardant les deux équipes équilibrées.
 export const tirage = s => { const d = equipe(s, 0).length - equipe(s, 1).length; return d < 0 ? 0 : d > 0 ? 1 : Math.random() < .5 ? 0 : 1; };
 export const entrer = (s, id, n) => joueur(s, id, { n, e: tirage(s), t: Date.now(), x: 0 });
@@ -45,7 +45,7 @@ export const deTrop = (s, id) => { const [a, b] = [equipe(s, 0), equipe(s, 1)], 
 export const melerEquipes = s => { const d = Math.random() < .5 ? 0 : 1; melange(presents(s)).forEach((j, i) => { s = joueur(s, j.id, { e: (i + d) % 2 }); }); return s; };
 
 /* ---------- Partie ---------- */
-const maj = (s, d, par) => ({ ...s, g: { ...s.g, ...d, rev: (s.g?.rev || 0) + 1, par } });
+export const maj = (s, d, par) => ({ ...s, g: { ...s.g, ...d, rev: (s.g?.rev || 0) + 1, par } });
 export const creer = (s, id) => maj(s, { h: id, ph: 'salon', o: { d: 'mix', n: 40, s: 30, p1: 1 }, vu: [] }, id);
 export const regler = (s, id, o) => maj(s, { o: { ...s.g.o, ...o } }, id);
 export const hote = (s, id) => maj(s, { h: id }, id);
